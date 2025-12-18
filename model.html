@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Molecular Models</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 600px;
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            width: 100%;
+        }
+        .info-text {
+            text-align: center;
+            min-height: 24px;
+        }
+        .atom-button, .bond-button, .action-button {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .atom-button.selected {
+            outline: 3px solid #63B3ED;
+            outline-offset: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #4A5568">
+
+        <!-- Camera -->
+        <a-entity camera position="0 2 5" look-controls="fly: false"></a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.8" position="5 5 5"></a-entity>
+
+        <!-- Ground -->
+        <a-box color="#6B46C1" width="10" height="0.1" depth="10" position="0 -0.05 0"></a-box>
+
+        <!-- Molecular Model Container -->
+        <a-entity id="molecule-container" position="0 1 0"></a-entity>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-2">Molecular Models</h2>
+        <div class="info-text" id="info-text">Select atoms to build a molecule.</div>
+
+        <div class="controls-grid">
+            <!-- Atom Buttons -->
+            <button id="H-atom" class="atom-button bg-gray-400 hover:bg-gray-500">H</button>
+            <button id="O-atom" class="atom-button bg-red-400 hover:bg-red-500">O</button>
+            <button id="C-atom" class="atom-button bg-gray-800 hover:bg-gray-900 text-white">C</button>
+        </div>
+
+        <div class="controls-grid">
+            <!-- Action Buttons -->
+            <button id="build-btn" class="action-button bg-green-500 hover:bg-green-600 text-white col-span-2">Build Molecule</button>
+            <button id="clear-btn" class="action-button bg-red-500 hover:bg-red-600 text-white">Clear</button>
+        </div>
+
+        <div id="built-molecule-info" class="text-center mt-4"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const HButton = document.getElementById('H-atom');
+            const OButton = document.getElementById('O-atom');
+            const CButton = document.getElementById('C-atom');
+            const buildButton = document.getElementById('build-btn');
+            const clearButton = document.getElementById('clear-btn');
+            const moleculeContainer = document.getElementById('molecule-container');
+            const infoText = document.getElementById('info-text');
+            const builtMoleculeInfo = document.getElementById('built-molecule-info');
+
+            let selectedAtoms = [];
+            const atomProperties = {
+                'H': { color: '#ffffff', radius: 0.2 },
+                'O': { color: '#ff0000', radius: 0.4 },
+                'C': { color: '#000000', radius: 0.5 }
+            };
+
+            const updateInfo = (message) => {
+                infoText.textContent = message;
+            };
+
+            const selectAtom = (atomType) => {
+                selectedAtoms.push(atomType);
+                updateInfo(`Selected atoms: ${selectedAtoms.join(', ')}`);
+            };
+
+            const clearSelection = () => {
+                selectedAtoms = [];
+                updateInfo("Select atoms to build a molecule.");
+                document.querySelectorAll('.atom-button').forEach(btn => btn.classList.remove('selected'));
+            };
+
+            HButton.addEventListener('click', () => {
+                selectAtom('H');
+            });
+
+            OButton.addEventListener('click', () => {
+                selectAtom('O');
+            });
+
+            CButton.addEventListener('click', () => {
+                selectAtom('C');
+            });
+
+            buildButton.addEventListener('click', () => {
+                if (selectedAtoms.length < 2) {
+                    updateInfo("Please select at least two atoms to build a molecule.");
+                    return;
+                }
+
+                moleculeContainer.innerHTML = '';
+                builtMoleculeInfo.innerHTML = '';
+
+                // Simple molecular structures
+                let moleculeName = 'Unknown';
+                let atomPositions = [];
+
+                const sortedAtoms = selectedAtoms.sort().join('');
+                switch (sortedAtoms) {
+                    case 'HH':
+                        moleculeName = 'H₂ (Hydrogen)';
+                        atomPositions = [
+                            { x: -0.5, y: 0, z: 0 },
+                            { x: 0.5, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'HO':
+                        moleculeName = 'OH (Hydroxide)';
+                        atomPositions = [
+                            { x: -0.5, y: 0, z: 0 },
+                            { x: 0.5, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'HHO':
+                        moleculeName = 'H₂O (Water)';
+                        atomPositions = [
+                            { x: 0, y: 0.5, z: 0 },
+                            { x: -0.5, y: 0, z: 0 },
+                            { x: 0.5, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'CO':
+                        moleculeName = 'CO (Carbon Monoxide)';
+                        atomPositions = [
+                            { x: -0.5, y: 0, z: 0 },
+                            { x: 0.5, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'CCO':
+                        moleculeName = 'C₂O';
+                        atomPositions = [
+                            { x: -1, y: 0, z: 0 },
+                            { x: 0, y: 0, z: 0 },
+                            { x: 1, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'CCOO':
+                        moleculeName = 'C₂O₂';
+                        atomPositions = [
+                            { x: -1, y: 0, z: 0 },
+                            { x: 0, y: 0, z: 0 },
+                            { x: 1, y: 0, z: 0 },
+                            { x: 2, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'CHHHH':
+                        moleculeName = 'CH₄ (Methane)';
+                        const angle = Math.acos(-1/3); // Tetrahedral angle
+                        const r = 0.5; // Bond length
+                        atomPositions = [
+                            { x: 0, y: 0, z: 0 },
+                            { x: r, y: 0, z: 0 },
+                            { x: -r * (1/3), y: r * Math.sqrt(8/9), z: 0 },
+                            { x: -r * (1/3), y: -r * (1/3) * Math.sqrt(8), z: 0 },
+                            { x: -r * (1/3), y: r * (1/3) * Math.sqrt(8), z: 0 }
+                        ];
+                        break;
+                    case 'OO':
+                        moleculeName = 'O₂ (Oxygen)';
+                        atomPositions = [
+                            { x: -0.5, y: 0, z: 0 },
+                            { x: 0.5, y: 0, z: 0 }
+                        ];
+                        break;
+                    case 'COO':
+                        moleculeName = 'CO₂ (Carbon Dioxide)';
+                        atomPositions = [
+                            { x: -0.7, y: 0, z: 0 },
+                            { x: 0, y: 0, z: 0 },
+                            { x: 0.7, y: 0, z: 0 }
+                        ];
+                        break;
+                    default:
+                        updateInfo("This combination is not a known molecule.");
+                        return;
+                }
+
+                // Create atoms
+                atomPositions.forEach((pos, index) => {
+                    let atomType = selectedAtoms[index];
+                    const atomProps = atomProperties[atomType];
+                    const atomEl = document.createElement('a-sphere');
+                    atomEl.setAttribute('radius', atomProps.radius);
+                    atomEl.setAttribute('color', atomProps.color);
+                    atomEl.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+                    atomEl.setAttribute('class', 'atom');
+                    atomEl.setAttribute('data-atom', atomType);
+                    moleculeContainer.appendChild(atomEl);
+                });
+
+                // Add labels
+                atomPositions.forEach((pos, index) => {
+                    let atomType = selectedAtoms[index];
+                    const atomLabel = document.createElement('a-text');
+                    atomLabel.setAttribute('value', atomType);
+                    atomLabel.setAttribute('position', `${pos.x} ${pos.y + 0.5} ${pos.z}`);
+                    atomLabel.setAttribute('align', 'center');
+                    atomLabel.setAttribute('color', '#fff');
+                    atomLabel.setAttribute('width', '1');
+                    moleculeContainer.appendChild(atomLabel);
+                });
+
+                // Add bonds
+                if (selectedAtoms.length > 1) {
+                    for (let i = 0; i < atomPositions.length; i++) {
+                        for (let j = i + 1; j < atomPositions.length; j++) {
+                            const pos1 = atomPositions[i];
+                            const pos2 = atomPositions[j];
+                            const dist = Math.sqrt(Math.pow(pos2.x - pos1.x, 2) + Math.pow(pos2.y - pos1.y, 2) + Math.pow(pos2.z - pos1.z, 2));
+                            const midX = (pos1.x + pos2.x) / 2;
+                            const midY = (pos1.y + pos2.y) / 2;
+                            const midZ = (pos1.z + pos2.z) / 2;
+                            
+                            const bondEl = document.createElement('a-cylinder');
+                            bondEl.setAttribute('radius', '0.05');
+                            bondEl.setAttribute('height', dist);
+                            bondEl.setAttribute('color', '#333333');
+                            bondEl.setAttribute('position', `${midX} ${midY} ${midZ}`);
+                            
+                            // Calculate rotation
+                            const dx = pos2.x - pos1.x;
+                            const dy = pos2.y - pos1.y;
+                            const dz = pos2.z - pos1.z;
+                            const pitch = THREE.Math.radToDeg(Math.asin(dy / dist));
+                            const yaw = THREE.Math.radToDeg(Math.atan2(-dx, -dz));
+                            bondEl.setAttribute('rotation', `${pitch} ${yaw} 0`);
+                            
+                            moleculeContainer.appendChild(bondEl);
+                        }
+                    }
+                }
+                
+                builtMoleculeInfo.innerHTML = `<h3 class="text-xl font-bold mt-4">${moleculeName}</h3><p>Use your mouse to rotate the molecule.</p>`;
+                clearSelection();
+            });
+
+            clearButton.addEventListener('click', () => {
+                moleculeContainer.innerHTML = '';
+                builtMoleculeInfo.innerHTML = '';
+                clearSelection();
+            });
+        });
+    </script>
+</body>
+</html>

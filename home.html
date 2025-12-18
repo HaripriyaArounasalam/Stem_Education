@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEM Education Portal Home</title>
+<style>
+/* Global Styles */
+html { scroll-behavior: smooth; }
+body { 
+    margin:0; 
+    font-family:'Segoe UI',sans-serif; 
+    background:#F2F2F2; 
+    color:#1A3E7C; 
+}
+a { text-decoration:none; color:inherit; }
+
+/* Navbar */
+nav {
+    display:flex; 
+    align-items:center; 
+    padding:15px 30px; 
+    background:#1A3E7C; 
+    color:#fff;
+    position:sticky; 
+    top:0; 
+    z-index:1000;
+}
+nav .logo { font-size:1.5em; font-weight:bold; }
+nav ul {
+    list-style:none; 
+    display:flex; 
+    margin:0; 
+    padding:0; 
+    margin-left:auto;
+}
+nav ul li { margin-left:25px; }
+nav ul li a { color:#fff; transition:0.3s; }
+nav ul li a:hover { color:#FF6A00; }
+nav .nav-toggle { display:none; cursor:pointer; font-size:1.5em; }
+
+nav .user-icon {
+    margin-left:20px; 
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    position:relative;
+}
+nav .user-icon img { width:30px; height:30px; border-radius:50%; }
+#userName { margin-left:8px; font-weight:bold; }
+
+/* Dropdown for user menu */
+.user-dropdown {
+    display:none;
+    position:absolute;
+    top:40px;
+    right:0;
+    background:white;
+    color:#1A3E7C;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    border-radius:8px;
+    min-width:200px;
+    padding:10px;
+    z-index:2000;
+}
+.user-dropdown p { margin:5px 0; font-size:0.9em; }
+.user-dropdown button {
+    display:block;
+    width:100%;
+    background:#FF6A00;
+    color:white;
+    border:none;
+    padding:8px;
+    border-radius:5px;
+    margin-top:10px;
+    cursor:pointer;
+}
+.user-dropdown button:hover { background:#28A745; }
+
+/* Hero Section */
+.hero {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    padding:100px 20px 60px; 
+    background:#1A3E7C url('https://images.unsplash.com/photo-1581092580497-0c158a01d152?auto=format&fit=crop&w=1350&q=80') center/cover no-repeat;
+    color:#fff;
+}
+.hero h1 { font-size:3em; margin-bottom:20px; }
+.hero p { font-size:1.2em; margin-bottom:30px; max-width:700px; }
+.hero .btn-primary { padding:15px 30px; background:#FF6A00; color:#fff; border:none; border-radius:8px; cursor:pointer; margin-right:15px; transition:.3s; }
+.hero .btn-primary:hover { background:#28A745; }
+.hero .btn-secondary { background:transparent; border:2px solid #FF6A00; color:#FF6A00; padding:12px 25px; border-radius:8px; cursor:pointer; transition:.3s; }
+.hero .btn-secondary:hover { background:#FF6A00; color:#fff; }
+
+/* Features Section */
+.features { display:flex; justify-content:space-around; padding:60px 20px; background:#fff; flex-wrap:wrap; }
+.feature-item { flex:1 1 250px; text-align:center; margin:20px; padding:20px; border-radius:12px; background:#FDFDFD; box-shadow:0 4px 15px rgba(0,0,0,0.1); }
+.feature-item img { width:60px; height:60px; margin-bottom:15px; }
+
+/* Subjects Section */
+.subjects { padding:60px 20px; background:#fff; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px; }
+.subject-item { background:#FDFDFD; border-radius:12px; padding:30px 20px; text-align:center; box-shadow:0 4px 15px rgba(0,0,0,0.1); transition:transform 0.3s; }
+.subject-item:hover { transform:translateY(-5px); }
+.subject-item img { width:60px; height:60px; margin-bottom:15px; }
+.subject-item h3 { margin-bottom:15px; }
+.subject-item p { margin-bottom:20px; }
+.subject-item .btn { padding:10px 20px; background:#FF6A00; color:#fff; border:none; border-radius:8px; cursor:pointer; transition:.3s; }
+.subject-item .btn:hover { background:#28A745; }
+
+/* Footer */
+footer { text-align:center; padding:30px; color:#1A3E7C; }
+
+/* Responsive */
+@media (max-width:768px){ 
+    .hero h1{font-size:2.2em;} 
+    .hero p{font-size:1em;} 
+    .features{flex-direction:column;align-items:center;} 
+    nav ul { display:none; flex-direction:column; background:#1A3E7C; position:absolute; top:60px; right:0; width:200px; padding:15px; border-radius:0 0 0 8px; }
+    nav ul.show { display:flex; }
+    nav .nav-toggle { display:block; }
+}
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav>
+    <div class="logo">STEM Portal</div>
+    <div class="nav-toggle" onclick="toggleNav()">☰</div>
+    <ul id="nav-menu">
+        <li><a href="home.html">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#subjects">Subjects</a></li>
+    </ul>
+    <div class="user-icon" onclick="toggleUserMenu()">
+        <img src="https://img.icons8.com/ios-filled/30/ffffff/user-male-circle.png" alt="User Icon">
+        <span id="userName"></span>
+        <div class="user-dropdown" id="userDropdown">
+            <p><strong>Name:</strong> <span id="ddName"></span></p>
+            <p><strong>Roll No:</strong> <span id="ddRoll"></span></p>
+            <p><strong>Grade:</strong> <span id="ddGrade"></span></p>
+            <button onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+    <h1>Unlock Your Future in Science</h1>
+    <p>Interactive lessons, hands-on projects, and expert-led courses in Physics, Biology, and Chemistry.</p>
+    <div>
+        <button class="btn-primary" onclick="document.getElementById('subjects').scrollIntoView({ behavior: 'smooth' });">
+            Explore Courses
+        </button>
+        <button class="btn-secondary">Attendance</button>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features" id="features">
+    <div class="feature-item">
+        <img src="https://img.icons8.com/ios/100/brain--v1.png" alt="Physics Icon">
+        <h3>Interactive Learning</h3>
+        <p>Engage with lessons and experiments that make learning physics, chemistry, and biology fun.</p>
+    </div>
+    <div class="feature-item">
+        <img src="https://img.icons8.com/ios/100/laboratory.png" alt="Biology Icon">
+        <h3>Hands-on Projects</h3>
+        <p>Apply what you learn with practical experiments and activities.</p>
+    </div>
+    <div class="feature-item">
+        <img src="https://img.icons8.com/carbon-copy/100/training.png" alt="Chemistry Icon">
+        <h3>Expert-Led Courses</h3>
+        <p>Learn from professionals and teachers with deep knowledge in science subjects.</p>
+    </div>
+</section>
+
+<!-- Subjects Section -->
+<section class="subjects" id="subjects">
+    <div class="subject-item">
+        <img src="https://img.icons8.com/ios/100/physics.png" alt="Physics Icon">
+        <h3>Physics</h3>
+        <p>Explore the principles of matter, motion, energy, and forces.</p>
+        <button class="btn" onclick="window.location.href='physics.html'">View Courses</button>
+    </div>
+    <div class="subject-item">
+        <img src="https://img.icons8.com/ios/100/dna-helix.png" alt="Biology Icon">
+        <h3>Biology</h3>
+        <p>Understand living organisms, cells, genetics, and ecosystems.</p>
+        <button class="btn" onclick="window.location.href='biology.html'">View Courses</button>
+    </div>
+    <div class="subject-item">
+        <img src="https://img.icons8.com/ios/100/chemistry-book.png" alt="Chemistry Icon">
+        <h3>Chemistry</h3>
+        <p>Learn about chemical reactions, elements, compounds, and experiments.</p>
+        <button class="btn" onclick="window.location.href='chemistry.html'">View Courses</button>
+    </div>
+</section>
+
+<footer>
+    &copy; 2025 Your School. All Rights Reserved.
+</footer>
+
+<script>
+function toggleNav() {
+    document.getElementById('nav-menu').classList.toggle('show');
+}
+
+function toggleUserMenu() {
+    const dropdown = document.getElementById('userDropdown');
+    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+}
+
+// ✅ Fetch user data from MongoDB
+document.addEventListener('DOMContentLoaded', async () => {
+    const rollNo = localStorage.getItem('rollNo');
+    if (!rollNo) {
+        document.getElementById('userName').textContent = "Guest";
+        return;
+    }
+
+    try {
+        const res = await fetch(`http://localhost:5000/user/${rollNo}`);
+        if (res.ok) {
+            const dbUser = await res.json();
+            document.getElementById('userName').textContent = dbUser.fullName;
+            document.getElementById('ddName').textContent = dbUser.fullName;
+            document.getElementById('ddRoll').textContent = dbUser.rollNo;
+            document.getElementById('ddGrade').textContent = dbUser.grade;
+        } else {
+            document.getElementById('userName').textContent = "Guest";
+        }
+    } catch (err) {
+        console.error("Failed to fetch user data:", err);
+        document.getElementById('userName').textContent = "Guest";
+    }
+});
+
+function logout() {
+    localStorage.removeItem('rollNo');
+    window.location.href = 'login.html';
+}
+</script>
+
+</body>
+</html>

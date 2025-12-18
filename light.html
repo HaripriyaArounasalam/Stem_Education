@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reflection & Refraction of Light</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 600px;
+        }
+        .slider-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .info-text {
+            text-align: center;
+            min-height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #4A5568">
+
+        <!-- Camera -->
+        <a-entity camera position="0 1.6 4" look-controls="fly: false"></a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.8" position="5 5 5"></a-entity>
+
+        <!-- Lab Table -->
+        <a-box color="#8B5E3F" width="4" height="0.5" depth="2" position="0 0.25 0"></a-box>
+
+        <!-- Glass Block -->
+        <a-box id="glass-block" color="#BEE3F8" width="2" height="1" depth="0.5" position="0 1.25 0" material="opacity: 0.6; transparent: true"></a-box>
+
+        <!-- Normal Line -->
+        <a-box id="normal-line" color="#FFFFFF" width="0.05" height="1.5" depth="0.05" position="0 1.25 0"></a-box>
+
+        <!-- Light Ray (Incident) -->
+        <a-box id="incident-ray" color="#FFD700" width="0.05" height="0.05" depth="2" position="0 1.25 -1" rotation="0 45 0"></a-box>
+        
+        <!-- Light Ray (Reflected) -->
+        <a-box id="reflected-ray" color="#FFD700" width="0.05" height="0.05" depth="0.05" position="0 1.25 0" visible="false"></a-box>
+
+        <!-- Light Ray (Refracted) -->
+        <a-box id="refracted-ray" color="#FFD700" width="0.05" height="0.05" depth="0.05" position="0 1.25 0" visible="false"></a-box>
+
+        <!-- Angle Labels -->
+        <a-text id="incident-angle-label" value="i: 45°" position="-1.5 2 0" align="center" color="white" width="2"></a-text>
+        <a-text id="reflected-angle-label" value="r: 45°" position="1.5 2 0" align="center" color="white" width="2" visible="false"></a-text>
+        <a-text id="refracted-angle-label" value="θ: 30°" position="1.5 0.5 0" align="center" color="white" width="2" visible="false"></a-text>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-2">Reflection & Refraction</h2>
+        <div class="info-text" id="info-text">Adjust the angle of incidence.</div>
+        <div class="slider-container">
+            <label for="angle-slider">Angle of Incidence: 45°</label>
+            <input type="range" id="angle-slider" min="0" max="90" value="45">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const angleSlider = document.getElementById('angle-slider');
+            const incidentRay = document.getElementById('incident-ray');
+            const reflectedRay = document.getElementById('reflected-ray');
+            const refractedRay = document.getElementById('refracted-ray');
+            const incidentAngleLabel = document.getElementById('incident-angle-label');
+            const reflectedAngleLabel = document.getElementById('reflected-angle-label');
+            const refractedAngleLabel = document.getElementById('refracted-angle-label');
+            
+            const n1 = 1.0; // Refractive index of air
+            const n2 = 1.5; // Refractive index of glass
+
+            const updateSimulation = (angle) => {
+                const angleRad = (angle * Math.PI) / 180;
+                
+                // Incident Ray
+                incidentRay.setAttribute('rotation', `0 ${90 - angle} 0`);
+                incidentAngleLabel.setAttribute('value', `i: ${angle}°`);
+
+                // Reflected Ray
+                const reflectedAngle = angle;
+                const reflectedAngleDeg = reflectedAngle;
+                reflectedRay.setAttribute('rotation', `0 ${270 + reflectedAngleDeg} 0`);
+                reflectedRay.setAttribute('visible', true);
+                reflectedAngleLabel.setAttribute('value', `r: ${reflectedAngle}°`);
+                reflectedAngleLabel.setAttribute('visible', true);
+
+                // Refracted Ray (Snell's Law)
+                let refractedAngle = 0;
+                if (angle < 90) {
+                    refractedAngle = Math.asin((n1 / n2) * Math.sin(angleRad));
+                }
+                const refractedAngleDeg = (refractedAngle * 180) / Math.PI;
+                refractedRay.setAttribute('rotation', `0 ${270 - refractedAngleDeg} 0`);
+                refractedRay.setAttribute('visible', true);
+                refractedAngleLabel.setAttribute('value', `θ: ${refractedAngleDeg.toFixed(1)}°`);
+                refractedAngleLabel.setAttribute('visible', true);
+            };
+
+            angleSlider.addEventListener('input', (event) => {
+                const angle = parseInt(event.target.value);
+                document.querySelector('label[for="angle-slider"]').textContent = `Angle of Incidence: ${angle}°`;
+                updateSimulation(angle);
+            });
+
+            // Initial state
+            updateSimulation(45);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Acid-Base Virtual Lab</title>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+    <script defer>
+        // === Experiment Variables ===
+        let acidVolume = 0.0; // mL
+        let baseVolume = 0.0; // mL
+        const totalVolume = 10.0; // Max mL
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateBeaker();
+        });
+
+        function updateBeaker() {
+            const beakerLiquid = document.getElementById('beakerLiquid');
+
+            let combinedVolume = acidVolume + baseVolume;
+            if (combinedVolume > totalVolume) combinedVolume = totalVolume;
+
+            // Update height
+            let height = combinedVolume / totalVolume;
+            beakerLiquid.setAttribute('height', height);
+            beakerLiquid.setAttribute('position', `0 ${height/2} 0`);
+
+            // Dynamic color: red → purple → blue
+            let pH = 7;
+            if (acidVolume > baseVolume) pH = 1 + 6*(baseVolume/acidVolume);
+            else if (baseVolume > acidVolume) pH = 7 + 7*((baseVolume-acidVolume)/totalVolume);
+
+            let color;
+            if (pH < 4) color = 'red';
+            else if (pH <= 10) color = `rgb(${Math.round(255-(pH-1)*25)},0,${Math.round((pH-1)*25)})`;
+            else color = 'blue';
+
+            beakerLiquid.setAttribute('color', color);
+
+            // Update report
+            document.getElementById('pH').textContent = pH.toFixed(1);
+            let reactionType = 'Neutral';
+            if (pH < 6) reactionType = 'Acidic';
+            else if (pH > 8) reactionType = 'Basic';
+            else reactionType = 'Neutralization';
+            document.getElementById('reaction').textContent = reactionType;
+
+            let temp = 25 + 15*Math.abs(acidVolume-baseVolume)/totalVolume;
+            document.getElementById('temperature').textContent = temp.toFixed(1)+'°C';
+        }
+
+        // === Pour Component ===
+        AFRAME.registerComponent('pour', {
+            schema: { type:'string' }, // 'acid' or 'base'
+            init: function() {
+                this.el.addEventListener('click', () => {
+                    const steps = 10;
+                    let step = 0;
+                    const delta = 1.0; // mL per click
+                    const interval = setInterval(() => {
+                        if(this.data==='acid'){
+                            if(acidVolume + delta/steps <= totalVolume){
+                                acidVolume += delta/steps;
+                                if(baseVolume>0) baseVolume = Math.max(baseVolume - delta/steps,0);
+                            }
+                        } else {
+                            if(baseVolume + delta/steps <= totalVolume){
+                                baseVolume += delta/steps;
+                                if(acidVolume>0) acidVolume = Math.max(acidVolume - delta/steps,0);
+                            }
+                        }
+                        updateBeaker();
+                        step++;
+                        if(step>=steps) clearInterval(interval);
+                    },50);
+                });
+            }
+        });
+
+        function resetExperiment() {
+            acidVolume = 0;
+            baseVolume = 0;
+            updateBeaker();
+        }
+
+        // Update report volumes
+        setInterval(() => {
+            document.getElementById('acidVol').textContent = acidVolume.toFixed(1);
+            document.getElementById('baseVol').textContent = baseVolume.toFixed(1);
+        }, 100);
+    </script>
+
+    <style>
+        body { margin:0; font-family: Arial, sans-serif; }
+        #report {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 250px;
+            background: rgba(255,255,255,0.95);
+            border: 2px solid #333;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            color: #111;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        #report h2{ text-align:center; margin-top:0; }
+        #report p{ margin:6px 0; }
+        #report button{ width:100%; padding:6px; margin-top:10px; font-weight:bold; cursor:pointer;}
+    </style>
+</head>
+<body>
+    <a-scene background="color: #ececec" cursor="rayOrigin: mouse">
+
+        <!-- Camera -->
+        <a-entity camera
+                  position="0 3 3"
+                  rotation="-70 0 0"
+                  look-controls
+                  orbit-controls="target: 0 0.5 -2; enableDamping:true;">
+        </a-entity>
+
+        <!-- Lab Table -->
+        <a-plane rotation="-90 0 0" width="12" height="12" color="#ccc"></a-plane>
+        <a-box position="0 0.4 -2" depth="2" height="0.8" width="4" color="#888"></a-box>
+
+        <!-- Main Beaker -->
+        <a-entity id="beaker" gltf-model="assets/models/beaker.glb" scale="1.5 1.5 1.5" position="0 0.85 -2">
+            <a-cylinder id="beakerLiquid" radius="0.4" height="0" color="purple" opacity="0.6" position="0 0 0"></a-cylinder>
+        </a-entity>
+        <!-- Beaker Label (now under the beaker) -->
+        <a-text value="Beaker" position="0 0.3 -2" color="#333333" scale="0.5 0.5 0.5" look-at="[camera]"></a-text>
+
+        <!-- Acid Test Tube -->
+        <a-entity gltf-model="assets/models/testtube.glb" scale="0.5 0.5 0.5" position="-1 0.65 -2" pour="acid">
+            <a-cylinder radius="0.12" height="0.45" color="red" opacity="0.6" position="0 0.225 0"></a-cylinder>
+        </a-entity>
+        <!-- Acid Label -->
+        <a-text value="Acid" position="-1 1.2 -2" color="#FF6347" scale="0.5 0.5 0.5" look-at="[camera]"></a-text>
+
+        <!-- Base Test Tube -->
+        <a-entity gltf-model="assets/models/testtube.glb" scale="0.5 0.5 0.5" position="1 0.65 -2" pour="base">
+            <a-cylinder radius="0.12" height="0.45" color="blue" opacity="0.6" position="0 0.225 0"></a-cylinder>
+        </a-entity>
+        <!-- Base Label -->
+        <a-text value="Base" position="1 1.2 -2" color="#4169E1" scale="0.5 0.5 0.5" look-at="[camera]"></a-text>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; intensity: 0.7"></a-entity>
+        <a-entity light="type: directional; intensity: 1" position="2 4 2"></a-entity>
+        <a-entity light="type: point; intensity:1.5; distance:15; color:#fff" position="0 4 0"></a-entity>
+
+    </a-scene>
+
+    <!-- Experiment Report -->
+    <div id="report">
+        <h2>Experiment Data</h2>
+        <p>Volume Acid: <span id="acidVol">0.0</span> mL</p>
+        <p>Volume Base: <span id="baseVol">0.0</span> mL</p>
+        <p>pH: <span id="pH">7.0</span></p>
+        <p>Temperature: <span id="temperature">25°C</span></p>
+        <p>Reaction Type: <span id="reaction">Neutral</span></p>
+        <button onclick="resetExperiment()">Reset Experiment</button>
+    </div>
+</body>
+</html>

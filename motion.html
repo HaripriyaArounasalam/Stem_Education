@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Harmonic Motion: Pendulum</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 600px;
+        }
+        .slider-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .info-text {
+            text-align: center;
+            min-height: 24px;
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            width: 100%;
+        }
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #4A5568">
+
+        <!-- Camera -->
+        <a-entity camera position="0 1.6 3" look-controls="fly: false"></a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.8" position="5 5 5"></a-entity>
+
+        <!-- Pivot Point -->
+        <a-sphere id="pivot" color="#FFD700" radius="0.05" position="0 2 0"></a-sphere>
+
+        <!-- Pendulum String -->
+        <a-cylinder id="string" color="#A0AEC0" radius="0.01" height="1" position="0 1.5 0"></a-cylinder>
+
+        <!-- Pendulum Bob -->
+        <a-sphere id="bob" color="#E53E3E" radius="0.2" position="0 1 0"></a-sphere>
+
+        <!-- Labels -->
+        <a-text value="Length: 1.0 m" id="length-label" position="-1.5 2 0" align="center" color="white" width="2"></a-text>
+        <a-text value="Angle: 30°" id="angle-label" position="1.5 2 0" align="center" color="white" width="2"></a-text>
+        <a-text value="Period: 0.00 s" id="period-label" position="0 2.5 0" align="center" color="white" width="2"></a-text>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-2">Simple Harmonic Motion (Pendulum)</h2>
+        <div class="info-text" id="info-text">Adjust the sliders and observe the pendulum's motion.</div>
+        <div class="controls-grid">
+            <div class="control-item">
+                <label for="length-slider">Length (L)</label>
+                <input type="range" id="length-slider" min="0.5" max="2.0" value="1.0" step="0.1">
+            </div>
+            <div class="control-item">
+                <label for="angle-slider">Initial Angle (θ)</label>
+                <input type="range" id="angle-slider" min="1" max="45" value="30">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const lengthSlider = document.getElementById('length-slider');
+            const angleSlider = document.getElementById('angle-slider');
+            const lengthLabel = document.getElementById('length-label');
+            const angleLabel = document.getElementById('angle-label');
+            const periodLabel = document.getElementById('period-label');
+            const string = document.getElementById('string');
+            const bob = document.getElementById('bob');
+            const pivot = document.getElementById('pivot');
+
+            const g = 9.81; // Acceleration due to gravity
+
+            let isSwinging = false;
+            let animation = null;
+
+            const updatePendulum = () => {
+                const length = parseFloat(lengthSlider.value);
+                const angleRad = parseFloat(angleSlider.value) * (Math.PI / 180);
+
+                lengthLabel.setAttribute('value', `Length: ${length.toFixed(1)} m`);
+                angleLabel.setAttribute('value', `Angle: ${angleSlider.value}°`);
+                
+                // Calculate Time Period
+                const period = 2 * Math.PI * Math.sqrt(length / g);
+                periodLabel.setAttribute('value', `Period: ${period.toFixed(2)} s`);
+
+                // Update pendulum string and bob position
+                string.setAttribute('height', length);
+                string.setAttribute('position', `0 ${2 - length / 2} 0`);
+                
+                const xPos = length * Math.sin(angleRad);
+                const yPos = 2 - length * Math.cos(angleRad);
+                bob.setAttribute('position', `${xPos} ${yPos} 0`);
+                
+                // Stop any previous animation
+                if (isSwinging) {
+                    bob.removeAttribute('animation__swing');
+                }
+                
+                // Animate pendulum swing
+                bob.setAttribute('animation__swing', {
+                    property: 'rotation',
+                    from: `0 0 ${-angleSlider.value}`,
+                    to: `0 0 ${angleSlider.value}`,
+                    dur: period * 1000 / 2,
+                    dir: 'alternate',
+                    loop: true,
+                    easing: 'easeInOutSine'
+                });
+                isSwinging = true;
+            };
+
+            lengthSlider.addEventListener('input', updatePendulum);
+            angleSlider.addEventListener('input', updatePendulum);
+
+            // Initial state
+            updatePendulum();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Salt Formation Simulation</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 600px;
+        }
+        .button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .info-box {
+            background-color: rgba(74, 85, 104, 0.8);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            min-height: 4rem;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #4A5568">
+
+        <!-- Camera -->
+        <a-entity camera position="0 1.5 4" look-controls="fly: false"></a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.8" position="5 5 5"></a-entity>
+
+        <!-- Ground -->
+        <a-plane position="0 0 0" rotation="-90 0 0" width="10" height="10" color="#6B46C1" shadow></a-plane>
+
+        <!-- Beaker -->
+        <a-cylinder id="beaker" position="0 0.8 0" radius="0.8" height="1.5" material="color: #F7FAFC; transparent: true; opacity: 0.3" shadow></a-cylinder>
+        <a-entity id="beaker-liquid" position="0 0.4 0" material="color: #F7FAFC; transparent: true; opacity: 0.8"
+                  geometry="primitive: cylinder; radius: 0.79; height: 0.8;"></a-entity>
+
+        <!-- AgNO3 Dropper Bottle -->
+        <a-entity id="agno3-bottle" position="-1.5 2 0" rotation="0 0 0">
+            <a-box position="0 0 0" depth="0.5" height="1.5" width="0.5" color="#BEE3F8" shadow></a-box>
+            <a-text value="AgNO3" position="0 0.8 0.26" align="center" color="#2D3748" width="2"></a-text>
+        </a-entity>
+
+        <!-- NaCl Dropper Bottle -->
+        <a-entity id="nacl-bottle" position="1.5 2 0" rotation="0 0 0">
+            <a-box position="0 0 0" depth="0.5" height="1.5" width="0.5" color="#BEE3F8" shadow></a-box>
+            <a-text value="NaCl" position="0 0.8 0.26" align="center" color="#2D3748" width="2"></a-text>
+        </a-entity>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-2">Salt Formation Simulation</h2>
+        <div class="info-box" id="info-box">
+            <p>Click "Add AgNO₃" and "Add NaCl" to start the reaction.</p>
+            <p>Observe the formation of a precipitate.</p>
+        </div>
+        <div class="flex gap-4">
+            <button id="add-agno3-btn" class="button bg-gray-500 hover:bg-gray-600 text-white">Add AgNO₃</button>
+            <button id="add-nacl-btn" class="button bg-gray-500 hover:bg-gray-600 text-white">Add NaCl</button>
+        </div>
+        <button id="reset-btn" class="button bg-red-500 hover:bg-red-600 text-white w-full mt-4">Reset</button>
+
+        <div class="info-box mt-4">
+            <p>2NaCl + 2AgNO₃ → 2NaNO₃ + 2AgCl</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const addAgno3Btn = document.getElementById('add-agno3-btn');
+            const addNaclBtn = document.getElementById('add-nacl-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const infoBox = document.getElementById('info-box');
+            const beakerEl = document.getElementById('beaker');
+
+            let agno3Added = false;
+            let naclAdded = false;
+
+            const updateInfo = (message) => {
+                infoBox.textContent = message;
+            };
+
+            const animateDrop = (bottleEl, moleculeColor, endY) => {
+                const dropEl = document.createElement('a-sphere');
+                dropEl.setAttribute('radius', '0.05');
+                dropEl.setAttribute('color', moleculeColor);
+                dropEl.setAttribute('position', `${bottleEl.object3D.position.x} ${bottleEl.object3D.position.y - 0.5} ${bottleEl.object3D.position.z}`);
+                
+                beakerEl.sceneEl.appendChild(dropEl);
+
+                dropEl.setAttribute('animation', {
+                    property: 'position',
+                    to: `${beakerEl.object3D.position.x} ${endY} ${beakerEl.object3D.position.z}`,
+                    dur: 1000,
+                    easing: 'linear',
+                    loop: false
+                });
+
+                dropEl.addEventListener('animationcomplete', () => {
+                    dropEl.parentNode.removeChild(dropEl);
+                });
+            };
+
+            const precipitate = () => {
+                const beakerLiquid = document.getElementById('beaker-liquid');
+                beakerLiquid.setAttribute('material', 'color', '#F7FAFC');
+
+                const precipitateContainer = document.createElement('a-entity');
+                precipitateContainer.setAttribute('id', 'precipitate-container');
+                beakerEl.sceneEl.appendChild(precipitateContainer);
+
+                // Create a cloud of small white particles
+                for (let i = 0; i < 200; i++) {
+                    const particle = document.createElement('a-sphere');
+                    const x = (Math.random() - 0.5) * 1.5;
+                    const y = Math.random() * 0.8;
+                    const z = (Math.random() - 0.5) * 1.5;
+
+                    particle.setAttribute('position', `${x} ${y + 0.4} ${z}`);
+                    particle.setAttribute('radius', 0.02);
+                    particle.setAttribute('color', '#FFFFFF');
+                    particle.setAttribute('opacity', Math.random());
+                    precipitateContainer.appendChild(particle);
+                }
+            };
+
+            addAgno3Btn.addEventListener('click', () => {
+                if (!agno3Added) {
+                    animateDrop(document.getElementById('agno3-bottle'), '#A0AEC0', 0.8);
+                    agno3Added = true;
+                    updateInfo("AgNO₃ added. Now add NaCl.");
+                    if (naclAdded) {
+                        setTimeout(precipitate, 1200);
+                        updateInfo("Precipitate (AgCl) is forming!");
+                        addAgno3Btn.disabled = true;
+                        addNaclBtn.disabled = true;
+                    }
+                }
+            });
+
+            addNaclBtn.addEventListener('click', () => {
+                if (!naclAdded) {
+                    animateDrop(document.getElementById('nacl-bottle'), '#A0AEC0', 0.8);
+                    naclAdded = true;
+                    updateInfo("NaCl added. Now add AgNO₃.");
+                    if (agno3Added) {
+                        setTimeout(precipitate, 1200);
+                        updateInfo("Precipitate (AgCl) is forming!");
+                        addAgno3Btn.disabled = true;
+                        addNaclBtn.disabled = true;
+                    }
+                }
+            });
+
+            resetBtn.addEventListener('click', () => {
+                agno3Added = false;
+                naclAdded = false;
+                updateInfo("Click 'Add AgNO₃' and 'Add NaCl' to start the reaction.");
+                const precipitateContainer = document.getElementById('precipitate-container');
+                if (precipitateContainer) {
+                    precipitateContainer.parentNode.removeChild(precipitateContainer);
+                }
+                const beakerLiquid = document.getElementById('beaker-liquid');
+                beakerLiquid.setAttribute('material', 'color', '#F7FAFC');
+                addAgno3Btn.disabled = false;
+                addNaclBtn.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEM Portal Login</title>
+<style>
+body {
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background:#F2F2F2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+}
+
+.container {
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.1);
+    max-width:350px;
+    width:100%;
+    text-align:center;
+}
+
+h2 { color:#1A3E7C; margin-bottom:20px; }
+input {
+    width:90%;
+    padding:10px;
+    margin:8px 0;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+button {
+    width:95%;
+    background:#FF6A00;
+    color:white;
+    border:none;
+    padding:12px;
+    border-radius:8px;
+    margin-top:10px;
+    cursor:pointer;
+}
+button:hover { background:#28A745; }
+a {
+    display:block;
+    margin-top:10px;
+    color:#1A3E7C;
+    text-decoration:underline;
+    cursor:pointer;
+}
+#errorMsg {
+    color:red;
+    margin-top:10px;
+    display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="loginBox">
+    <h2>Login</h2>
+    <input type="text" id="loginRollNo" placeholder="Roll Number" required>
+    <input type="password" id="loginPassword" placeholder="Password" required>
+    <button onclick="loginUser()">Login</button>
+    <a onclick="showRegister()">New user? Register here</a>
+    <p id="errorMsg"></p>
+</div>
+
+<div class="container" id="registerBox" style="display:none;">
+    <h2>Register</h2>
+    <input type="text" id="regName" placeholder="Full Name" required>
+    <input type="text" id="regRollNo" placeholder="Roll Number" required>
+    <input type="text" id="regGrade" placeholder="Grade" required>
+    <input type="password" id="regPassword" placeholder="Password" required>
+    <button onclick="registerUser()">Register</button>
+    <a onclick="showLogin()">Already have an account? Login</a>
+    <p id="errorMsgReg" style="color:red;display:none;"></p>
+</div>
+
+<script>
+function showRegister() {
+    document.getElementById('loginBox').style.display = "none";
+    document.getElementById('registerBox').style.display = "block";
+}
+function showLogin() {
+    document.getElementById('registerBox').style.display = "none";
+    document.getElementById('loginBox').style.display = "block";
+}
+
+async function loginUser() {
+    const rollNo = document.getElementById('loginRollNo').value;
+    const password = document.getElementById('loginPassword').value;
+    const errorMsg = document.getElementById('errorMsg');
+
+    if (!rollNo || !password) {
+        errorMsg.textContent = "Please fill in all fields.";
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    try {
+        const res = await fetch('http://localhost:5000/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rollNo, password })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            localStorage.setItem('rollNo', data.rollNo);
+            window.location.href = 'home.html';
+        } else {
+            errorMsg.textContent = data.error || "Login failed.";
+            errorMsg.style.display = "block";
+        }
+    } catch (err) {
+        errorMsg.textContent = "Server error. Try again.";
+        errorMsg.style.display = "block";
+    }
+}
+
+async function registerUser() {
+    const fullName = document.getElementById('regName').value;
+    const rollNo = document.getElementById('regRollNo').value;
+    const grade = document.getElementById('regGrade').value;
+    const password = document.getElementById('regPassword').value;
+    const errorMsg = document.getElementById('errorMsgReg');
+
+    if (!fullName || !rollNo || !grade || !password) {
+        errorMsg.textContent = "Please fill in all fields.";
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    try {
+        const res = await fetch('http://localhost:5000/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fullName, rollNo, grade, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            // Auto-login after signup
+            localStorage.setItem('rollNo', data.rollNo);
+            window.location.href = 'home.html';
+        } else {
+            errorMsg.textContent = data.error || "Registration failed.";
+            errorMsg.style.display = "block";
+        }
+    } catch (err) {
+        errorMsg.textContent = "Server error. Try again.";
+        errorMsg.style.display = "block";
+    }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Virtual Microscope Lab - A-Frame</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; }
+      .ui-panel {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0,0,50,0.7);
+        color: white;
+        padding: 12px;
+        border-radius: 10px;
+        font-family: sans-serif;
+        width: 250px;
+      }
+      .ui-panel h3 { margin: 0 0 10px 0; }
+      .ui-panel label { display: block; margin: 6px 0 2px; }
+      select, input {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 5px;
+        border-radius: 6px;
+        border: none;
+      }
+    </style>
+  </head>
+  <body>
+    <a-scene>
+      <!-- Camera -->
+      <a-entity position="0 1.6 4">
+        <a-camera></a-camera>
+      </a-entity>
+
+      <!-- Lights -->
+      <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+      <a-entity light="type: directional; intensity: 1.0" position="2 4 3"></a-entity>
+
+      <!-- Microscope model (simple shapes) -->
+      <a-cylinder position="0 0.5 -3" radius="0.2" height="1" color="gray"></a-cylinder> <!-- base -->
+      <a-box position="0 1.2 -3" depth="0.3" height="0.8" width="0.2" color="black"></a-box> <!-- body -->
+      <a-cylinder position="0 1.8 -3" radius="0.1" height="0.6" rotation="90 0 0" color="silver"></a-cylinder> <!-- eyepiece -->
+
+      <!-- Specimen display screen -->
+      <a-plane id="specimenView" position="1.5 1.5 -3" width="2" height="2" color="black"></a-plane>
+
+      <!-- Assets -->
+      <a-assets>
+        <img id="onion" src="assets/onion.jpg">
+        <img id="cheek" src="assets/cheek.jpg">
+        <img id="bacteria" src="assets/bacteria.jpg">
+      </a-assets>
+    </a-scene>
+
+    <!-- UI Panel -->
+    <div class="ui-panel">
+      <h3>🔬 Virtual Microscope</h3>
+
+      <label for="slide">Choose Slide:</label>
+      <select id="slide">
+        <option value="onion">Onion Peel</option>
+        <option value="cheek">Cheek Cells</option>
+        <option value="bacteria">Bacteria</option>
+      </select>
+
+      <label for="zoom">Zoom (10x–100x): <span id="zoomVal">1</span>x</label>
+      <input type="range" id="zoom" min="1" max="10" step="1" value="1">
+    </div>
+
+    <script>
+      const specimenView = document.getElementById("specimenView");
+      const slideSelect = document.getElementById("slide");
+      const zoomSlider = document.getElementById("zoom");
+      const zoomVal = document.getElementById("zoomVal");
+
+      // Function to update specimen
+      function updateSpecimen() {
+        const slide = slideSelect.value;
+        specimenView.setAttribute("material", "src", `#${slide}`);
+      }
+
+      // Function to update zoom
+      function updateZoom() {
+        const zoom = zoomSlider.value;
+        zoomVal.innerText = zoom * 10;
+        specimenView.setAttribute("scale", `${zoom} ${zoom} 1`);
+      }
+
+      // Event listeners
+      slideSelect.addEventListener("change", updateSpecimen);
+      zoomSlider.addEventListener("input", updateZoom);
+
+      // Initialize with first slide
+      updateSpecimen();
+      updateZoom();
+    </script>
+  </body>
+</html>

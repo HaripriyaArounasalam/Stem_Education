@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Electrolysis of Water - A-Frame</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; }
+      .ui-panel {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0,0,50,0.7);
+        color: white;
+        padding: 12px;
+        border-radius: 10px;
+        font-family: sans-serif;
+        width: 230px;
+      }
+      .ui-panel h3 { margin: 0 0 10px 0; }
+      .ui-panel label { display: block; margin: 6px 0 2px; }
+      button {
+        margin-top: 8px;
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        background: #00ccee;
+        color: black;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #00e5ff;
+      }
+    </style>
+  </head>
+  <body>
+    <a-scene>
+      <!-- Camera -->
+      <a-entity position="0 1.6 4">
+        <a-camera></a-camera>
+      </a-entity>
+
+      <!-- Lighting -->
+      <a-entity light="type: ambient; intensity: 0.5"></a-entity>
+      <a-entity light="type: directional; intensity: 0.8" position="2 4 3"></a-entity>
+
+      <!-- Beaker (transparent water) -->
+      <a-cylinder position="0 1 -3" radius="1.2" height="2" color="#00aaff" opacity="0.4"></a-cylinder>
+
+      <!-- Electrodes -->
+      <a-box id="cathode" position="-0.4 1 -3" depth="0.1" height="1.5" width="0.1" color="silver"></a-box>
+      <a-box id="anode" position="0.4 1 -3" depth="0.1" height="1.5" width="0.1" color="silver"></a-box>
+
+      <!-- Bubble container -->
+      <a-entity id="bubbles"></a-entity>
+    </a-scene>
+
+    <!-- UI Controls -->
+    <div class="ui-panel">
+      <h3>⚡ Electrolysis of Water</h3>
+      <label for="voltage">Voltage: <span id="voltVal">0</span> V</label>
+      <input type="range" id="voltage" min="0" max="12" step="1" value="0">
+      <br>
+      <button onclick="toggleElectrolysis()">Start / Stop</button>
+      <p>H₂ : O₂ = <span id="ratio">0 : 0</span></p>
+    </div>
+
+    <script>
+      let running = false;
+      let interval;
+      let hydrogenCount = 0, oxygenCount = 0;
+
+      function toggleElectrolysis() {
+        running = !running;
+        if (running) {
+          startBubbles();
+        } else {
+          stopBubbles();
+        }
+      }
+
+      function startBubbles() {
+        const bubbleContainer = document.getElementById("bubbles");
+        interval = setInterval(() => {
+          const voltage = document.getElementById("voltage").value;
+          if (voltage > 0) {
+            // Hydrogen bubbles at cathode (-), 2x more
+            for (let i = 0; i < 2; i++) {
+              createBubble(-0.4, "yellow");
+              hydrogenCount++;
+            }
+            // Oxygen bubbles at anode (+), 1x
+            createBubble(0.4, "red");
+            oxygenCount++;
+            document.getElementById("ratio").innerText = hydrogenCount + " : " + oxygenCount;
+          }
+        }, 800);
+      }
+
+      function stopBubbles() {
+        clearInterval(interval);
+      }
+
+      function createBubble(x, color) {
+        const bubbleContainer = document.getElementById("bubbles");
+        const y = 0.5 + Math.random()*1.5;
+        const size = 0.05 + Math.random()*0.05;
+        const bubble = document.createElement("a-sphere");
+        bubble.setAttribute("position", {x: x, y: 0.3, z: -3});
+        bubble.setAttribute("radius", size);
+        bubble.setAttribute("color", color);
+        bubble.setAttribute("opacity", 0.7);
+        bubble.setAttribute("animation", {
+          property: "position",
+          to: `${x} ${y+1.5} -3`,
+          dur: 3000,
+          easing: "linear"
+        });
+        bubbleContainer.appendChild(bubble);
+        setTimeout(() => bubble.remove(), 3000);
+      }
+
+      // Update displayed voltage
+      document.getElementById("voltage").addEventListener("input", (e) => {
+        document.getElementById("voltVal").innerText = e.target.value;
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Virtual Cell Microscope</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v6.1.1/dist/aframe-extras.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { margin: 0; overflow: hidden; font-family: 'Inter', sans-serif; }
+        .ui-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .info-box {
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #5C539D;
+            max-width: 300px;
+            min-width: 200px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .info-box.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .info-box h3 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .info-box p {
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        .button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 9999px;
+            color: white;
+            background: #5C539D;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .button:hover {
+            background: #473e7c;
+            transform: translateY(-2px);
+        }
+        .button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-container">
+        <div id="info-box" class="info-box">
+            <h3 id="info-title"></h3>
+            <p id="info-text"></p>
+        </div>
+        <div class="flex gap-4">
+            <button id="plant-cell-button" class="button">Plant Cell</button>
+            <button id="animal-cell-button" class="button">Animal Cell</button>
+            <button id="reset-button" class="button">Reset View</button>
+        </div>
+    </div>
+
+    <a-scene background="color: #ECECEC" cursor="rayOrigin: mouse" raycaster="objects: .clickable" animation-mixer="loop: repeat">
+
+        <!-- Camera Rig -->
+        <a-entity id="camera-rig" position="0 0 0" rotation="0 0 0">
+            <a-camera id="camera" wasd-controls="fly: true" look-controls position="0 0 5">
+                <a-cursor raycaster="objects: .clickable" material="color: white; shader: flat; opacity: 0.5"></a-cursor>
+            </a-camera>
+        </a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.6" position="-5 5 5"></a-entity>
+
+        <!-- Cell Models -->
+        <!-- Plant Cell -->
+        <a-entity id="plant-cell" visible="false">
+            <!-- Cell Wall -->
+            <a-box class="clickable" color="#71B280" position="0 0 0" width="4" height="4" depth="0.2" transparent="true" opacity="0.4"
+                data-info-title="Cell Wall" data-info-text="Provides structural support and protection to the plant cell."
+                rotation="0 0 0"
+                animation__mouseenter="property: rotation; to: 0 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-box class="clickable" color="#71B280" position="0 0 0" width="4" height="0.2" depth="4" transparent="true" opacity="0.4"
+                data-info-title="Cell Wall" data-info-text="Provides structural support and protection to the plant cell."
+                rotation="90 0 0"
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-box class="clickable" color="#71B280" position="0 0 0" width="0.2" height="4" depth="4" transparent="true" opacity="0.4"
+                data-info-title="Cell Wall" data-info-text="Provides structural support and protection to the plant cell."
+                rotation="0 90 0"
+                animation__mouseenter="property: rotation; to: 0 90 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 90 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-text value="Cell Wall" position="0 2.2 0" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+
+            <!-- Cell Membrane -->
+            <a-box class="clickable" color="#91C788" position="0 0 0" width="3.8" height="3.8" depth="0.2" transparent="true" opacity="0.6"
+                data-info-title="Cell Membrane" data-info-text="Controls the movement of substances into and out of the cell."
+                rotation="0 0 0"
+                animation__mouseenter="property: rotation; to: 0 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-box class="clickable" color="#91C788" position="0 0 0" width="3.8" height="0.2" depth="3.8" transparent="true" opacity="0.6"
+                data-info-title="Cell Membrane" data-info-text="Controls the movement of substances into and out of the cell."
+                rotation="90 0 0"
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-box class="clickable" color="#91C788" position="0 0 0" width="0.2" height="3.8" depth="3.8" transparent="true" opacity="0.6"
+                data-info-title="Cell Membrane" data-info-text="Controls the movement of substances into and out of the cell."
+                rotation="0 90 0"
+                animation__mouseenter="property: rotation; to: 0 90 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 90 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-text value="Cell Membrane" position="0 1.9 0" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+            <!-- Nucleus -->
+            <a-sphere class="clickable" color="#5C539D" radius="0.5" position="0.5 0.5 0.5" animation="property: rotation; to: 5 5 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                data-info-title="Nucleus" data-info-text="The control center of the cell, containing DNA."></a-sphere>
+            <a-text value="Nucleus" position="0.5 0.5 1.1" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+
+            <!-- Chloroplasts -->
+            <a-box class="clickable" color="#79A3B1" width="0.3" height="0.3" depth="0.3" position="-1 -1.5 0"
+                data-info-title="Chloroplast" data-info-text="Performs photosynthesis to create energy."
+                animation__mouseenter="property: rotation; to: 5 5 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-box class="clickable" color="#79A3B1" width="0.3" height="0.3" depth="0.3" position="1.5 0.8 0"
+                data-info-title="Chloroplast" data-info-text="Performs photosynthesis to create energy."
+                animation__mouseenter="property: rotation; to: 5 5 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-text value="Chloroplast" position="1.5 0.8 0.5" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+
+            <!-- Mitochondria -->
+            <a-cylinder class="clickable" color="#9A3B1D" radius="0.1" height="0.5" rotation="90 0 0" position="-0.8 1.2 0.3"
+                data-info-title="Mitochondrion" data-info-text="The powerhouse of the cell, generating energy."
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-cylinder>
+            <a-cylinder class="clickable" color="#9A3B1D" radius="0.1" height="0.5" rotation="90 0 0" position="0.8 -1.2 0.3"
+                data-info-title="Mitochondrion" data-info-text="The powerhouse of the cell, generating energy."
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-cylinder>
+            <a-text value="Mitochondrion" position="0.8 -1.2 0.8" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+
+            <!-- Vacuole -->
+            <a-box class="clickable" color="#A3C7D4" width="2" height="2" depth="2" position="-0.8 -0.8 -0.8" transparent="true" opacity="0.3"
+                data-info-title="Vacuole" data-info-text="Stores water, nutrients, and waste products."
+                animation__mouseenter="property: rotation; to: 5 5 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 0 0; dur: 200; startEvents: mouseleave"></a-box>
+            <a-text value="Vacuole" position="-0.8 -0.8 1.1" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+        </a-entity>
+
+        <!-- Animal Cell -->
+        <a-entity id="animal-cell" visible="false">
+            <!-- Cell Membrane -->
+            <a-sphere class="clickable" color="#C7A3D4" radius="2" position="0 0 0" transparent="true" opacity="0.5"
+                data-info-title="Cell Membrane" data-info-text="Controls the movement of substances into and out of the cell."
+                animation__mouseenter="property: scale; to: 1.05 1.05 1.05; dur: 200; startEvents: mouseenter"
+                animation__mouseleave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"></a-sphere>
+            <a-text value="Cell Membrane" position="0 2.2 0" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+            <!-- Nucleus -->
+            <a-sphere class="clickable" color="#8A3B8D" radius="0.8" position="0 0 0"
+                data-info-title="Nucleus" data-info-text="The control center of the cell, containing DNA."
+                animation__mouseenter="property: scale; to: 1.05 1.05 1.05; dur: 200; startEvents: mouseenter"
+                animation__mouseleave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"></a-sphere>
+            <a-text value="Nucleus" position="0 0 0.9" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+            <!-- Mitochondria -->
+            <a-cylinder class="clickable" color="#9A3B1D" radius="0.2" height="0.8" rotation="90 0 0" position="-1.5 1 0.5"
+                data-info-title="Mitochondrion" data-info-text="The powerhouse of the cell, generating energy."
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-cylinder>
+            <a-cylinder class="clickable" color="#9A3B1D" radius="0.2" height="0.8" rotation="90 0 0" position="1.5 -1 0.5"
+                data-info-title="Mitochondrion" data-info-text="The powerhouse of the cell, generating energy."
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-cylinder>
+            <a-cylinder class="clickable" color="#9A3B1D" radius="0.2" height="0.8" rotation="90 0 0" position="-0.5 -1.5 0.5"
+                data-info-title="Mitochondrion" data-info-text="The powerhouse of the cell, generating energy."
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-cylinder>
+            <a-text value="Mitochondrion" position="-0.5 -1.5 0.9" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+
+            <!-- Golgi Apparatus -->
+            <a-torus-knot class="clickable" color="#D4A3C7" radius="0.5" radius-tubular="0.05" segments-radial="100" segments-tubular="16" p="2" q="3" position="1.5 1.5 0" rotation="0 45 0"
+                data-info-title="Golgi Apparatus" data-info-text="Modifies, sorts, and packages proteins and lipids."
+                animation__mouseenter="property: rotation; to: 0 45 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 0 45 0; dur: 200; startEvents: mouseleave"></a-torus-knot>
+            <a-text value="Golgi Apparatus" position="1.5 1.5 0.5" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+
+            <!-- Endoplasmic Reticulum -->
+            <a-torus class="clickable" color="#8A3B8D" radius="1.2" radius-tubular="0.05" segments-radial="100" segments-tubular="20" position="-1.2 -1.2 0" rotation="90 0 0"
+                data-info-title="Endoplasmic Reticulum" data-info-text="A network of membranes involved in protein and lipid synthesis."
+                animation__mouseenter="property: rotation; to: 90 0 5; dur: 200; dir: alternate; loop: true; startEvents: mouseenter"
+                animation__mouseleave="property: rotation; to: 90 0 0; dur: 200; startEvents: mouseleave"></a-torus>
+            <a-text value="Endoplasmic Reticulum" position="-1.2 -1.2 0.5" align="center" color="black" scale="1 1 1" background="#FFFFFF" side="double" render-order="99"></a-text>
+
+        </a-entity>
+    </a-scene>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const plantCell = document.getElementById('plant-cell');
+            const animalCell = document.getElementById('animal-cell');
+            const infoBox = document.getElementById('info-box');
+            const infoTitle = document.getElementById('info-title');
+            const infoText = document.getElementById('info-text');
+            const cameraRig = document.getElementById('camera-rig');
+            const plantButton = document.getElementById('plant-cell-button');
+            const animalButton = document.getElementById('animal-cell-button');
+            const resetButton = document.getElementById('reset-button');
+            const initialCameraPosition = { x: 0, y: 0, z: 5 };
+            const initialCameraRotation = { x: 0, y: 0, z: 0 };
+            let currentCell = 'animal';
+
+            // Function to show/hide cell models
+            const showCell = (cellType) => {
+                plantCell.setAttribute('visible', cellType === 'plant');
+                animalCell.setAttribute('visible', cellType === 'animal');
+                currentCell = cellType;
+            };
+
+            // Set initial state
+            showCell('animal');
+            
+            // Event listeners for buttons
+            plantButton.addEventListener('click', () => {
+                showCell('plant');
+                resetView();
+            });
+
+            animalButton.addEventListener('click', () => {
+                showCell('animal');
+                resetView();
+            });
+
+            resetButton.addEventListener('click', () => {
+                resetView();
+            });
+
+            const resetView = () => {
+                cameraRig.setAttribute('position', `${initialCameraPosition.x} ${initialCameraPosition.y} ${initialCameraPosition.z}`);
+                cameraRig.setAttribute('rotation', `${initialCameraRotation.x} ${initialCameraRotation.y} ${initialCameraRotation.z}`);
+                const camera = document.getElementById('camera');
+                camera.setAttribute('rotation', '0 0 0');
+            };
+            
+            // A-Frame click event listener for showing info
+            const clickableElements = document.querySelectorAll('.clickable');
+            clickableElements.forEach(el => {
+                el.addEventListener('click', (event) => {
+                    const title = event.target.getAttribute('data-info-title');
+                    const text = event.target.getAttribute('data-info-text');
+                    infoTitle.textContent = title;
+                    infoText.textContent = text;
+                    infoBox.classList.add('visible');
+                });
+            });
+
+            // Hide info box when clicking outside an element
+            document.addEventListener('click', (event) => {
+                const isClickable = event.target.classList.contains('clickable');
+                const isButton = event.target.classList.contains('button');
+                if (!isClickable && !isButton) {
+                    infoBox.classList.remove('visible');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

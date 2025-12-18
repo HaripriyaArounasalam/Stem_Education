@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Newton's Laws — A-Frame Virtual Blocks</title>
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <style>
+    body { margin:0; font-family: Inter, system-ui, sans-serif; }
+    .ui-panel {
+      position: absolute; right: 12px; top: 12px; width: 320px; background: rgba(255,255,255,0.95);
+      padding: 12px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+      font-size: 14px; color: #111;
+    }
+    .ui-row { margin-bottom:8px; }
+    label { display:block; font-weight:600; margin-bottom:4px; }
+    input[type=range] { width:100%; }
+    button { padding:8px 10px; border-radius:8px; border:0; background:#3b82f6; color:white; cursor:pointer; }
+    .small { font-size:12px; color:#444 }
+    .readout { background:#f7f7f8; padding:8px; border-radius:6px; margin-top:6px; }
+  </style>
+</head>
+<body>
+
+  <a-scene background="color: #BFE9FF">
+    <!-- Camera + cursor -->
+    <a-entity id="cameraRig">
+      <a-entity camera look-controls position="0 2 6"></a-entity>
+    </a-entity>
+
+    <!-- Light -->
+    <a-entity light="type: ambient; intensity:0.6"></a-entity>
+    <a-entity light="type: directional; intensity:0.8" position="-1 4 2"></a-entity>
+
+    <!-- Ground -->
+    <a-plane rotation="-90 0 0" width="30" height="30" color="#dcdcdc"></a-plane>
+
+    <!-- Blocks -->
+    <a-box id="block1" position="-3 0.5 -1" depth="1" height="1" width="1"
+           material="color:#ff6b6b" pushable="mass:2; mu:0.15; label:Light" ></a-box>
+
+    <a-box id="block2" position="0 0.5 -1" depth="1" height="1" width="1"
+           material="color:#ffd166" pushable="mass:5; mu:0.2; label:Medium" ></a-box>
+
+    <a-box id="block3" position="3 0.5 -1" depth="1" height="1" width="1"
+           material="color:#06d6a0" pushable="mass:12; mu:0.25; label:Heavy" ></a-box>
+
+    <!-- Floor friction visual guide -->
+    <a-entity text="value: Ground (friction applies); align:center; width:6; color:#333" position="0 0.01 -3" rotation="-90 0 0"></a-entity>
+  </a-scene>
+
+  <!-- UI panel -->
+  <div class="ui-panel" id="ui">
+    <div style="display:flex; gap:8px; align-items:center; justify-content:space-between">
+      <strong>Newton's Laws Lab</strong>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="ui-row">
+      <label for="selectBlock">Select Block</label>
+      <select id="selectBlock">
+        <option value="block1">Light (id: block1)</option>
+        <option value="block2">Medium (id: block2)</option>
+        <option value="block3">Heavy (id: block3)</option>
+      </select>
+    </div>
+
+    <div class="ui-row">
+      <label>Mass: <span id="massVal">—</span> kg</label>
+      <input id="mass" type="range" min="0.5" max="30" step="0.1">
+    </div>
+
+    <div class="ui-row">
+      <label>Applied Force: <span id="forceVal">—</span> N</label>
+      <input id="force" type="range" min="0" max="200" step="1">
+    </div>
+
+    <div class="ui-row">
+      <label>Friction coefficient (μ): <span id="muVal">—</span></label>
+      <input id="mu" type="range" min="0" max="1" step="0.01">
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:6px;">
+      <button id="applyImpulse">Apply Impulse</button>
+      <button id="toggleContinuous">Start Force</button>
+    </div>
+
+    <div class="readout">
+      <div class="small">Velocity (m/s): <span id="vel">0.00</span></div>
+      <div class="small">Acceleration (m/s²): <span id="acc">0.00</span></div>
+      <div class="small">Net Force (N): <span id="net">0.00</span></div>
+      <div class="small">Friction Force (N): <span id="fric">0.00</span></div>
+      <div class="small">Position X (m): <span id="posx">0.00</span></div>
+    </div>
+  </div>
+
+  <script>
+    AFRAME.registerComponent('pushable', {
+      schema: {
+        mass: {type: 'number', default: 1}, // kg
+        mu: {type: 'number', default: 0.2}, // friction coefficient
+        label: {type: 'string', default: ''}
+      },
+
+      init: function () {
+        this.velocity = 0;
+        this.appliedForce = 0;
+        this.netForce = 0;
+
+        // arrow for force
+        const arrow = document.createElement('a-entity');
+        arrow.setAttribute('geometry', 'primitive: cylinder; radius: 0.03; height: 1');
+        arrow.setAttribute('rotation', '0 0 90');
+        arrow.setAttribute('position', '0 0.4 0');
+        arrow.setAttribute('visible', false);
+        this.arrow = arrow;
+        this.el.appendChild(arrow);
+
+        const p = this.el.getAttribute('position');
+        this.initialPos = { x: p.x, y: p.y, z: p.z };
+
+        this.el.pushableComp = this;
+      },
+
+      tick: function (time, timeDelta) {
+        const dt = timeDelta / 1000;
+        const mass = this.data.mass;
+        const mu = this.data.mu;
+        const g = 9.81;
+
+        const normal = mass * g;
+        let frictionMag = mu * normal;
+        const applied = this.appliedForce;
+
+        if (Math.abs(this.velocity) < 0.001) {
+          if (Math.abs(applied) <= frictionMag) {
+            this.netForce = 0;
+            this.velocity = 0;
+          } else {
+            const direction = Math.sign(applied);
+            this.netForce = applied - direction * frictionMag;
+            const acc = this.netForce / mass;
+            this.velocity += acc * dt;
+          }
+        } else {
+          const direction = Math.sign(this.velocity);
+          const frictionForce = -direction * frictionMag;
+          this.netForce = applied + frictionForce;
+          const acc = this.netForce / mass;
+          this.velocity += acc * dt;
+        }
+
+        const pos = this.el.getAttribute('position');
+        const newX = pos.x + this.velocity * dt;
+        this.el.setAttribute('position', { x: newX, y: pos.y, z: pos.z });
+
+        if (Math.abs(applied) > 0.5) {
+          this.arrow.setAttribute('visible', true);
+          const len = Math.min(Math.abs(applied) / 20, 2.0);
+          this.arrow.setAttribute('scale', { x: 1, y: len, z: 1 });
+          this.arrow.setAttribute('material', `color:${applied >= 0 ? '#0066ff' : '#ff3b3b'}`);
+        } else {
+          this.arrow.setAttribute('visible', false);
+        }
+
+        this.lastVelocity = this.velocity;
+        this.lastAcc = (this.netForce / mass) || 0;
+        this.lastNet = this.netForce || 0;
+        this.lastFriction = frictionMag;
+      },
+
+      applyImpulse: function (impulseNsec) {
+        const dv = impulseNsec / this.data.mass;
+        this.velocity += dv;
+      },
+
+      setAppliedForce: function (f) { this.appliedForce = f; },
+
+      resetToStart: function () {
+        this.velocity = 0;
+        this.appliedForce = 0;
+        this.netForce = 0;
+        this.el.setAttribute('position', this.initialPos);
+      }
+    });
+
+    (function () {
+      const select = document.getElementById('selectBlock');
+      const massSlider = document.getElementById('mass');
+      const muSlider = document.getElementById('mu');
+      const forceSlider = document.getElementById('force');
+      const massVal = document.getElementById('massVal');
+      const muVal = document.getElementById('muVal');
+      const forceVal = document.getElementById('forceVal');
+      const velRead = document.getElementById('vel');
+      const accRead = document.getElementById('acc');
+      const netRead = document.getElementById('net');
+      const fricRead = document.getElementById('fric');
+      const posRead = document.getElementById('posx');
+      const applyImpulseBtn = document.getElementById('applyImpulse');
+      const toggleBtn = document.getElementById('toggleContinuous');
+      const resetBtn = document.getElementById('resetBtn');
+
+      let continuousOn = false;
+
+      function getComp() {
+        return document.querySelector('#' + select.value).pushableComp;
+      }
+
+      function refreshFromBlock() {
+        const comp = getComp();
+        massSlider.value = comp.data.mass;
+        muSlider.value = comp.data.mu;
+        forceSlider.value = comp.appliedForce;
+        massVal.textContent = comp.data.mass.toFixed(2);
+        muVal.textContent = comp.data.mu.toFixed(2);
+        forceVal.textContent = comp.appliedForce.toFixed(0);
+      }
+
+      select.addEventListener('change', refreshFromBlock);
+
+      massSlider.addEventListener('input', e => {
+        const comp = getComp();
+        comp.data.mass = parseFloat(e.target.value);
+        massVal.textContent = comp.data.mass.toFixed(2);
+      });
+
+      muSlider.addEventListener('input', e => {
+        const comp = getComp();
+        comp.data.mu = parseFloat(e.target.value);
+        muVal.textContent = comp.data.mu.toFixed(2);
+      });
+
+      forceSlider.addEventListener('input', e => {
+        const comp = getComp();
+        comp.setAppliedForce(parseFloat(e.target.value));
+        forceVal.textContent = comp.appliedForce.toFixed(0);
+      });
+
+      applyImpulseBtn.addEventListener('click', () => {
+        const comp = getComp();
+        comp.applyImpulse(comp.appliedForce * 0.2);
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        const comp = getComp();
+        continuousOn = !continuousOn;
+        toggleBtn.textContent = continuousOn ? 'Stop Force' : 'Start Force';
+        if (!continuousOn) {
+          comp.setAppliedForce(0);
+          forceSlider.value = 0; forceVal.textContent = '0';
+        } else {
+          comp.setAppliedForce(parseFloat(forceSlider.value));
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        ['block1','block2','block3'].forEach(id => {
+          const comp = document.querySelector('#'+id).pushableComp;
+          comp.resetToStart();
+          comp.setAppliedForce(0);
+        });
+        refreshFromBlock();
+      });
+
+      function updateReadouts() {
+        const comp = getComp();
+        velRead.textContent = comp.lastVelocity ? comp.lastVelocity.toFixed(3) : '0.000';
+        accRead.textContent = comp.lastAcc ? comp.lastAcc.toFixed(3) : '0.000';
+        netRead.textContent = comp.lastNet ? comp.lastNet.toFixed(3) : '0.000';
+        fricRead.textContent = comp.lastFriction ? comp.lastFriction.toFixed(3) : '0.000';
+        posRead.textContent = comp.el.getAttribute('position').x.toFixed(3);
+        requestAnimationFrame(updateReadouts);
+      }
+
+      refreshFromBlock();
+      requestAnimationFrame(updateReadouts);
+    })();
+  </script>
+</body>
+</html>

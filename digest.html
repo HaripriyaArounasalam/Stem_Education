@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VR Digestive System Simulation</title>
+
+<!-- A-Frame -->
+<script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
+<style>
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  .ui {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+  }
+  .ui button {
+    background:#1A3E7C;
+    color:white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .ui button.secondary { background:#FF6A00 }
+  .ui button.ghost { background: rgba(255,255,255,0.9); color:#1A3E7C; border:1px solid #1A3E7C; }
+  .panel {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 320px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    z-index: 10;
+  }
+  .panel h3 { margin:0 0 8px 0; color:#1A3E7C; }
+  .panel p { margin: 6px 0; color:#333; font-size:14px; }
+  .status { font-weight:700; color:#FF6A00; }
+  .info-card {
+    position:absolute;
+    left:50%;
+    top:72%;
+    transform:translateX(-50%);
+    min-width:260px;
+    background: rgba(255,255,255,0.98);
+    padding:12px;
+    border-radius:8px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.15);
+    z-index:10;
+    display:none;
+  }
+  .info-card h4 { margin:0 0 6px 0; color:#1A3E7C }
+  .info-card p { margin:0; color:#333; font-size:14px }
+  .info-card button{ margin-top:8px; padding:6px 10px; border-radius:6px; border:none; background:#1A3E7C; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<div class="ui">
+  <button id="btn-eat" class="secondary">Eat</button>
+  <button id="btn-peristalsis">Trigger Peristalsis</button>
+  <button id="btn-reset" class="ghost">Reset</button>
+</div>
+
+<div class="panel" id="summary">
+  <h3>Digestive Summary</h3>
+  <p class="status" id="currentStage">Stage: Mouth</p>
+  <p id="summary-protein">Proteins → —</p>
+  <p id="summary-carb">Carbs → —</p>
+  <p id="summary-fat">Fats → —</p>
+  <p style="margin-top:8px; font-size:12px; color:#666">Click on organs to learn their role.</p>
+</div>
+
+<div class="info-card" id="infoCard">
+  <h4 id="infoTitle">Organ</h4>
+  <p id="infoText">Details...</p>
+  <button id="closeInfo">Close</button>
+</div>
+
+<a-scene background="color:#E9F0F6" renderer="antialias:true" vr-mode-ui="enabled: true">
+
+  <a-assets>
+    <a-asset-item id="digestiveModel" src="assets/source/digestive system 2.glb"></a-asset-item>
+  </a-assets>
+
+  <a-entity id="cameraRig" position="0 1.6 3">
+    <a-entity camera look-controls>
+      <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable" position="0 0 -1"
+                geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+                material="color:#FF6A00; shader: flat;"></a-entity>
+    </a-entity>
+  </a-entity>
+
+  <a-entity light="type: ambient; intensity:0.9"></a-entity>
+  <a-entity light="type: directional; intensity:0.6" position="2 4 1"></a-entity>
+
+  <a-plane rotation="-90 0 0" width="20" height="20" color="#F7FAFC" position="0 0 -1.5"></a-plane>
+
+  <a-entity id="digestiveRoot" position="0 1.2 -2" rotation="0 0 0" scale="3.6 3.6 3.6">
+    <a-entity id="digestiveModelEntity" gltf-model="#digestiveModel" animation-mixer></a-entity>
+  </a-entity>
+
+  <a-entity id="organZones">
+    <a-box id="mouthZone" class="clickable" position="0 2.3 -2.05" depth="0.3" height="0.2" width="0.4"
+           material="opacity:0.0; transparent:true"></a-box>
+    <a-box id="esophagusZone" class="clickable" position="0 1.7 -2.05" depth="0.25" height="0.4" width="0.25"
+           material="opacity:0.0; transparent:true"></a-box>
+    <a-box id="stomachZone" class="clickable" position="0 0.6 -2.05" depth="0.5" height="0.3" width="0.5"
+           material="opacity:0.0; transparent:true"></a-box>
+    <a-box id="smallIntestineZone" class="clickable" position="0 -0.2 -2.05" depth="0.7" height="0.3" width="0.7"
+           material="opacity:0.0; transparent:true"></a-box>
+    <a-box id="largeIntestineZone" class="clickable" position="0 -0.9 -2.05" depth="0.6" height="0.3" width="0.6"
+           material="opacity:0.0; transparent:true"></a-box>
+    <a-box id="liverZone" class="clickable" position="-0.7 1.8 -2.8" depth="0.5" height="0.3" width="0.9"
+           material="opacity:0.0; transparent:true"></a-box>
+    <a-box id="pancreasZone" class="clickable" position="0.5 1.6 -2.8" depth="0.4" height="0.2" width="0.7"
+           material="opacity:0.0; transparent:true"></a-box>
+  </a-entity>
+
+  <a-sphere id="food" radius="0.15" color="#8B5A2B" position="0 2.25 -2" visible="false"
+            material="metalness:0.1; roughness:0.9"></a-sphere>
+
+  <a-entity id="mouthTarget" position="0 2.25 -2"></a-entity>
+  <a-entity id="esophagusTop" position="0 2.0 -2"></a-entity>
+  <a-entity id="esophagusMiddle" position="0 1.65 -2"></a-entity>
+  <a-entity id="esophagusBottom" position="0 1.3 -2"></a-entity>
+  <a-entity id="stomachTarget" position="0 0.6 -2"></a-entity>
+  <a-entity id="smallIntestineEnd" position="0 -0.3 -2"></a-entity>
+  <a-entity id="largeIntestineEnd" position="0 -0.9 -2"></a-entity>
+
+  <a-entity id="particles"></a-entity>
+
+</a-scene>
+
+<script>
+const btnEat = document.getElementById('btn-eat');
+const btnPeristalsis = document.getElementById('btn-peristalsis');
+const btnReset = document.getElementById('btn-reset');
+const food = document.getElementById('food');
+const stageLabel = document.getElementById('currentStage');
+const summaryProtein = document.getElementById('summary-protein');
+const summaryCarb = document.getElementById('summary-carb');
+const summaryFat = document.getElementById('summary-fat');
+const particles = document.getElementById('particles');
+
+const infoCard = document.getElementById('infoCard');
+const infoTitle = document.getElementById('infoTitle');
+const infoText = document.getElementById('infoText');
+const closeInfo = document.getElementById('closeInfo');
+
+let currentStage = "Mouth";
+
+function setStage(stage) {
+  currentStage = stage;
+  stageLabel.innerText = "Stage: " + stage;
+}
+
+btnEat.addEventListener('click', () => {
+  food.setAttribute('visible', true);
+  food.setAttribute('position', '0 2.25 -2');
+  summaryProtein.innerText = "Proteins → —";
+  summaryCarb.innerText = "Carbs → —";
+  summaryFat.innerText = "Fats → —";
+  setStage("Mouth");
+});
+
+btnPeristalsis.addEventListener('click', () => {
+  if (!food.getAttribute('visible')) return;
+
+  if (currentStage === "Mouth") {
+    setStage("Esophagus");
+    summaryProtein.innerText = "Proteins → Chewing begins";
+    summaryCarb.innerText = "Carbs → Chewing begins";
+    summaryFat.innerText = "Fats → Chewing begins";
+    food.setAttribute('animation', { property: 'position', to: '0 1.3 -2', dur: 2500, easing: 'linear' });
+  } else if (currentStage === "Esophagus") {
+    setStage("Stomach");
+    summaryProtein.innerText = "Proteins → Partially digested by pepsin";
+    summaryCarb.innerText = "Carbs → Minimal digestion";
+    summaryFat.innerText = "Fats → Emulsification begins";
+    food.setAttribute('animation', { property: 'position', to: '0 0.6 -2', dur: 2000, easing: 'easeInOutQuad' });
+    emitParticles("orange");
+  } else if (currentStage === "Stomach") {
+    setStage("Small Intestine");
+    summaryProtein.innerText = "Proteins → Digested into amino acids";
+    summaryCarb.innerText = "Carbs → Digested into glucose";
+    summaryFat.innerText = "Fats → Emulsified by bile, digested";
+    food.setAttribute('animation', { property: 'position', to: '0 -0.3 -2', dur: 3000, easing: 'easeInOutQuad' });
+    emitParticles("green");
+  } else if (currentStage === "Small Intestine") {
+    setStage("Large Intestine");
+    summaryProtein.innerText = "Proteins → Absorbed";
+    summaryCarb.innerText = "Carbs → Absorbed";
+    summaryFat.innerText = "Fats → Absorbed";
+    food.setAttribute('animation', { property: 'position', to: '0 -0.9 -2', dur: 2000, easing: 'easeInOutQuad' });
+    emitParticles("blue");
+  }
+});
+
+btnReset.addEventListener('click', () => {
+  food.setAttribute('visible', false);
+  food.removeAttribute('animation');
+  setStage("Mouth");
+  summaryProtein.innerText = "Proteins → —";
+  summaryCarb.innerText = "Carbs → —";
+  summaryFat.innerText = "Fats → —";
+  particles.innerHTML = '';
+});
+
+// Particle effect
+function emitParticles(color) {
+  particles.innerHTML = '';
+  for (let i=0;i<20;i++){
+    const p = document.createElement('a-sphere');
+    p.setAttribute('radius', '0.02');
+    p.setAttribute('color', color);
+    const pos = food.getAttribute('position');
+    p.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+    const dx = (Math.random()-0.5)*1.2;
+    const dy = (Math.random()-0.5)*1.2;
+    const dz = (Math.random()-0.5)*1.2;
+    p.setAttribute('animation', { property:'position', to:`${dx} ${dy} ${dz}`, dur:1500, easing:'easeOutQuad' });
+    setTimeout(()=>{p.parentNode && p.parentNode.removeChild(p)},1600);
+    particles.appendChild(p);
+  }
+}
+
+// Organ info
+document.getElementById('mouthZone').addEventListener('click',()=>{ showInfo("Mouth","Chews and moistens food, starting digestion."); });
+document.getElementById('esophagusZone').addEventListener('click',()=>{ showInfo("Esophagus","Transports food to stomach via peristalsis."); });
+document.getElementById('stomachZone').addEventListener('click',()=>{ showInfo("Stomach","Secretes acids and enzymes to break down proteins."); });
+document.getElementById('smallIntestineZone').addEventListener('click',()=>{ showInfo("Small Intestine","Absorbs nutrients into blood; digests carbs, proteins, fats."); });
+document.getElementById('largeIntestineZone').addEventListener('click',()=>{ showInfo("Large Intestine","Absorbs water and forms feces."); });
+document.getElementById('liverZone').addEventListener('click',()=>{ showInfo("Liver","Produces bile to emulsify fats."); });
+document.getElementById('pancreasZone').addEventListener('click',()=>{ showInfo("Pancreas","Secretes digestive enzymes for all macronutrients."); });
+
+function showInfo(title,text){
+  infoTitle.innerText = title;
+  infoText.innerText = text;
+  infoCard.style.display="block";
+}
+closeInfo.addEventListener('click',()=>{ infoCard.style.display="none"; });
+
+</script>
+</body>
+</html>

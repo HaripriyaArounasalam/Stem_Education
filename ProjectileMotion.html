@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Projectile Motion Simulator</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 400px;
+        }
+        .ui-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        label {
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        input[type="range"] {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 8px;
+            background: #4A5568;
+            border-radius: 5px;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+        }
+        input[type="range"]:hover {
+            opacity: 1;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #5A67D8;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        .button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #launch-btn {
+            background-color: #5A67D8;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        #launch-btn:hover {
+            background-color: #4C51BF;
+            transform: translateY(-2px);
+        }
+        #reset-btn {
+            background-color: #A0AEC0;
+            color: #2D3748;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        #reset-btn:hover {
+            background-color: #718096;
+            transform: translateY(-2px);
+        }
+        .result-box {
+            background-color: #4A5568;
+            padding: 1rem;
+            border-radius: 0.75rem;
+        }
+        .result-box p {
+            margin: 0.5rem 0;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #ECECEC" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
+
+        <!-- Camera Rig -->
+        <a-entity id="camera-rig" position="0 1.6 8" rotation="0 0 0">
+            <a-camera id="camera" wasd-controls="fly: false" look-controls></a-camera>
+        </a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.6" position="-5 5 5"></a-entity>
+
+        <!-- Ground Plane -->
+        <a-plane id="ground" color="#87A96B" width="50" height="50" rotation="-90 0 0" shadow="receive: true"></a-plane>
+
+        <!-- Launcher -->
+        <a-box id="launcher" color="#A3C7D4" width="0.5" height="0.5" depth="0.5" position="0 0.25 0" shadow></a-box>
+
+        <!-- Projectile (Ball) -->
+        <a-sphere id="projectile" color="#5A67D8" radius="0.2" position="0 0.5 0" visible="false" shadow></a-sphere>
+
+        <!-- Trajectory Path Container -->
+        <a-entity id="trajectory-path"></a-entity>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-4">Projectile Parameters</h2>
+
+        <div class="ui-group">
+            <label for="velocity-slider">
+                Initial Velocity (v0): <span id="velocity-value">20</span> m/s
+            </label>
+            <input type="range" id="velocity-slider" min="1" max="50" value="20" step="1">
+        </div>
+
+        <div class="ui-group">
+            <label for="angle-slider">
+                Launch Angle (θ): <span id="angle-value">45</span>°
+            </label>
+            <input type="range" id="angle-slider" min="1" max="90" value="45" step="1">
+        </div>
+
+        <div class="ui-group">
+            <label for="gravity-slider">
+                Gravity (g): <span id="gravity-value">9.8</span> m/s²
+            </label>
+            <input type="range" id="gravity-slider" min="1" max="20" value="9.8" step="0.1">
+        </div>
+
+        <div class="flex gap-4 mt-4">
+            <button id="launch-btn" class="button flex-1">Launch</button>
+            <button id="reset-btn" class="button flex-1">Reset</button>
+        </div>
+        
+        <div id="results" class="result-box mt-4">
+            <h3 class="text-xl font-bold mb-2">Results</h3>
+            <p>Max Height: <span id="max-height-value">0.00</span> m</p>
+            <p>Range: <span id="range-value">0.00</span> m</p>
+            <p>Time of Flight: <span id="time-value">0.00</span> s</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get references to UI elements and A-Frame entities
+            const velocitySlider = document.getElementById('velocity-slider');
+            const angleSlider = document.getElementById('angle-slider');
+            const gravitySlider = document.getElementById('gravity-slider');
+            const velocityValueSpan = document.getElementById('velocity-value');
+            const angleValueSpan = document.getElementById('angle-value');
+            const gravityValueSpan = document.getElementById('gravity-value');
+            const launchBtn = document.getElementById('launch-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const projectile = document.getElementById('projectile');
+            const trajectoryPath = document.getElementById('trajectory-path');
+            const maxHeightValue = document.getElementById('max-height-value');
+            const rangeValue = document.getElementById('range-value');
+            const timeValue = document.getElementById('time-value');
+
+            let animationFrameId = null;
+
+            // Update UI values as sliders are moved
+            velocitySlider.oninput = () => { velocityValueSpan.textContent = velocitySlider.value; };
+            angleSlider.oninput = () => { angleValueSpan.textContent = angleSlider.value; };
+            gravitySlider.oninput = () => { gravityValueSpan.textContent = gravitySlider.value; };
+
+            // Launch the projectile
+            launchBtn.addEventListener('click', () => {
+                // Cancel any previous animation
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+
+                // Get values and convert angle to radians
+                const v0 = parseFloat(velocitySlider.value);
+                const thetaDeg = parseFloat(angleSlider.value);
+                const g = parseFloat(gravitySlider.value);
+                const thetaRad = (thetaDeg * Math.PI) / 180;
+
+                // Calculate initial velocity components
+                const vx = v0 * Math.cos(thetaRad);
+                const vy = v0 * Math.sin(thetaRad);
+
+                // Reset projectile and clear previous path
+                projectile.setAttribute('position', '0 0.5 0');
+                projectile.setAttribute('visible', true);
+                trajectoryPath.innerHTML = '';
+                maxHeightValue.textContent = '0.00';
+                rangeValue.textContent = '0.00';
+                timeValue.textContent = '0.00';
+
+                let time = 0;
+                let lastPathPointTime = 0;
+
+                // Physics simulation loop
+                const animate = () => {
+                    const dt = 0.01; // Time step
+                    time += dt;
+
+                    // Calculate new position based on physics equations
+                    const y = (vy * time) - (0.5 * g * time * time) + 0.5; // +0.5 for initial height
+                    const x = vx * time;
+                    const z = 0;
+
+                    projectile.setAttribute('position', `${x} ${y} ${z}`);
+
+                    // Add a dot to the trajectory path every 0.1 seconds
+                    if (time - lastPathPointTime > 0.1) {
+                        const pathDot = document.createElement('a-sphere');
+                        pathDot.setAttribute('position', `${x} ${y} ${z}`);
+                        pathDot.setAttribute('radius', '0.05');
+                        pathDot.setAttribute('color', '#A0AEC0');
+                        pathDot.setAttribute('transparent', 'true');
+                        pathDot.setAttribute('opacity', '0.8');
+                        trajectoryPath.appendChild(pathDot);
+                        lastPathPointTime = time;
+                    }
+
+                    // Continue animation if the projectile is above ground
+                    if (y > 0.5) {
+                        animationFrameId = requestAnimationFrame(animate);
+                    } else {
+                        // End of trajectory, calculate and display results
+                        calculateResults(v0, thetaRad, g);
+                    }
+                };
+
+                // Start the animation
+                animate();
+            });
+
+            // Reset the scene
+            resetBtn.addEventListener('click', () => {
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                projectile.setAttribute('visible', false);
+                projectile.setAttribute('position', '0 0.5 0');
+                trajectoryPath.innerHTML = '';
+                maxHeightValue.textContent = '0.00';
+                rangeValue.textContent = '0.00';
+                timeValue.textContent = '0.00';
+            });
+
+            // Calculate and display key physics results
+            const calculateResults = (v0, thetaRad, g) => {
+                // Time of flight: T = 2 * v0 * sin(theta) / g
+                const timeOfFlight = (2 * v0 * Math.sin(thetaRad)) / g;
+                timeValue.textContent = timeOfFlight.toFixed(2);
+
+                // Maximum height: Hmax = (v0^2 * sin^2(theta)) / (2 * g)
+                const maxHeight = (Math.pow(v0, 2) * Math.pow(Math.sin(thetaRad), 2)) / (2 * g);
+                maxHeightValue.textContent = maxHeight.toFixed(2);
+
+                // Range: R = (v0^2 * sin(2*theta)) / g
+                const range = (Math.pow(v0, 2) * Math.sin(2 * thetaRad)) / g;
+                rangeValue.textContent = range.toFixed(2);
+            };
+
+            // Set initial state
+            projectile.setAttribute('visible', false);
+        });
+    </script>
+</body>
+</html>

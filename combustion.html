@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Combustion Reaction Simulator</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 600px;
+        }
+        .info-text {
+            text-align: center;
+            min-height: 24px;
+        }
+        .slider-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #4A5568">
+
+        <!-- Camera -->
+        <a-entity camera position="0 1.6 4" look-controls="fly: false"></a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.8" position="5 5 5"></a-entity>
+
+        <!-- Lab Table -->
+        <a-box color="#8B5E3F" width="4" height="0.5" depth="2" position="0 0.25 0"></a-box>
+
+        <!-- Candle -->
+        <a-cylinder id="candle" color="#E2E8F0" radius="0.1" height="0.8" position="0 0.75 0"></a-cylinder>
+
+        <!-- Flame -->
+        <a-cone id="flame" color="#FFA500" radius-bottom="0.05" radius-top="0" height="0.3" position="0 1.25 0" material="transparent: true; opacity: 1; shader: flat"></a-cone>
+
+        <!-- UI Text -->
+        <a-text id="title-text" value="Combustion Reaction" position="0 3 0" align="center" color="white" width="3"></a-text>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-2">Combustion Simulator</h2>
+        <div class="info-text" id="info-text">Adjust the oxygen level to see how it affects the flame.</div>
+        <div class="slider-container">
+            <label for="oxygen-slider">Oxygen Level: 100%</label>
+            <input type="range" id="oxygen-slider" min="0" max="100" value="100">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const oxygenSlider = document.getElementById('oxygen-slider');
+            const flame = document.getElementById('flame');
+            const infoText = document.getElementById('info-text');
+
+            const updateFlame = (oxygenLevel) => {
+                let opacity;
+                let color;
+                let height;
+
+                if (oxygenLevel > 50) {
+                    // Full combustion
+                    opacity = 1;
+                    color = "#FF8C00"; // Darker orange for higher temp
+                    height = 0.3;
+                } else if (oxygenLevel > 25) {
+                    // Incomplete combustion
+                    opacity = 1;
+                    color = "#FFD700"; // Yellow
+                    height = 0.2;
+                } else if (oxygenLevel > 0) {
+                    // Fading flame
+                    opacity = oxygenLevel / 25;
+                    color = "#FFD700";
+                    height = 0.1;
+                } else {
+                    // No oxygen, no flame
+                    opacity = 0;
+                    color = "#FFFFFF";
+                    height = 0;
+                }
+
+                flame.setAttribute('material', `transparent: true; opacity: ${opacity}; shader: flat`);
+                flame.setAttribute('color', color);
+                flame.setAttribute('height', height);
+            };
+
+            oxygenSlider.addEventListener('input', (event) => {
+                const oxygenLevel = event.target.value;
+                document.querySelector('label[for="oxygen-slider"]').textContent = `Oxygen Level: ${oxygenLevel}%`;
+                updateFlame(oxygenLevel);
+            });
+
+            // Initial state
+            updateFlame(100);
+        });
+    </script>
+</body>
+</html>

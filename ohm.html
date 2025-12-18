@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ohm's Law Simulator</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+        }
+        .ui-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background-color: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            max-width: 600px;
+        }
+        .slider-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .info-text {
+            text-align: center;
+            min-height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <a-scene background="color: #4A5568">
+
+        <!-- Camera -->
+        <a-entity camera position="0 1.6 3" look-controls="fly: false"></a-entity>
+
+        <!-- Lights -->
+        <a-entity light="type: ambient; color: #BBB"></a-entity>
+        <a-entity light="type: directional; color: #FFF; intensity: 0.8" position="5 5 5"></a-entity>
+
+        <!-- Circuit Board (Base) -->
+        <a-box color="#607D8B" width="3" height="0.1" depth="2" position="0 0.05 0"></a-box>
+
+        <!-- Components -->
+        <!-- Battery -->
+        <a-box id="battery" color="#4CAF50" width="0.5" height="0.3" depth="0.2" position="-1 0.25 0"></a-box>
+        <!-- Resistor -->
+        <a-box id="resistor" color="#E53E3E" width="0.5" height="0.15" depth="0.15" position="1 0.25 0"></a-box>
+        <!-- Ammeter -->
+        <a-box id="ammeter" color="#A0AEC0" width="0.5" height="0.2" depth="0.1" position="0 0.25 0.5"></a-box>
+
+        <!-- Wires -->
+        <a-box color="#000" width="2" height="0.05" depth="0.05" position="0 0.1 0.5"></a-box>
+        <a-box color="#000" width="0.05" height="0.05" depth="1" position="1 0.1 0"></a-box>
+        <a-box color="#000" width="0.05" height="0.05" depth="1" position="-1 0.1 0"></a-box>
+        <a-box color="#000" width="2" height="0.05" depth="0.05" position="0 0.1 -0.5"></a-box>
+
+        <!-- Particle System -->
+        <a-entity id="particles" class="particle-system"></a-entity>
+
+        <!-- Labels -->
+        <a-text value="V: 9 V" id="voltage-label" position="-1 0.45 0" align="center" color="white" width="1"></a-text>
+        <a-text value="R: 10 Ω" id="resistance-label" position="1 0.45 0" align="center" color="white" width="1"></a-text>
+        <a-text value="I: 0.9 A" id="current-label" position="0 0.45 0.5" align="center" color="white" width="1"></a-text>
+
+    </a-scene>
+
+    <div class="ui-container">
+        <h2 class="text-2xl font-bold mb-2">Ohm's Law Simulator</h2>
+        <div class="info-text" id="info-text">Adjust the sliders to see the changes in current.</div>
+        <div class="slider-container">
+            <label for="voltage-slider">Voltage: 9 V</label>
+            <input type="range" id="voltage-slider" min="1" max="15" value="9" step="0.1">
+        </div>
+        <div class="slider-container">
+            <label for="resistance-slider">Resistance: 10 Ω</label>
+            <input type="range" id="resistance-slider" min="1" max="100" value="10">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const voltageSlider = document.getElementById('voltage-slider');
+            const resistanceSlider = document.getElementById('resistance-slider');
+            const voltageLabel = document.getElementById('voltage-label');
+            const resistanceLabel = document.getElementById('resistance-label');
+            const currentLabel = document.getElementById('current-label');
+            const particles = document.getElementById('particles');
+            const infoText = document.getElementById('info-text');
+
+            const wirePositions = [
+                { start: { x: -1, y: 0.1, z: -0.5 }, end: { x: -1, y: 0.1, z: 0.5 } },
+                { start: { x: -1, y: 0.1, z: 0.5 }, end: { x: 0, y: 0.1, z: 0.5 } },
+                { start: { x: 0, y: 0.1, z: 0.5 }, end: { x: 1, y: 0.1, z: 0.5 } },
+                { start: { x: 1, y: 0.1, z: 0.5 }, end: { x: 1, y: 0.1, z: -0.5 } },
+                { start: { x: 1, y: 0.1, z: -0.5 }, end: { x: -1, y: 0.1, z: -0.5 } }
+            ];
+
+            let particleEntities = [];
+            const NUM_PARTICLES = 20;
+            const PARTICLE_RADIUS = 0.02;
+
+            for (let i = 0; i < NUM_PARTICLES; i++) {
+                const particle = document.createElement('a-sphere');
+                particle.setAttribute('radius', PARTICLE_RADIUS);
+                particle.setAttribute('color', '#FFEA00');
+                particle.setAttribute('position', '-1 0.1 -0.5'); // Start at bottom left corner
+                particles.appendChild(particle);
+                particleEntities.push(particle);
+            }
+
+            const getPathLength = () => {
+                let totalLength = 0;
+                for (let i = 0; i < wirePositions.length; i++) {
+                    const start = wirePositions[i].start;
+                    const end = wirePositions[i].end;
+                    totalLength += Math.sqrt(Math.pow(end.x - start.x, 2) + Math.pow(end.z - start.z, 2));
+                }
+                return totalLength;
+            };
+
+            const updateCircuit = () => {
+                const V = parseFloat(voltageSlider.value);
+                const R = parseFloat(resistanceSlider.value);
+                let I = V / R; // Ohm's Law
+                I = I > 0 ? I : 0; // Prevent negative or zero current causing issues
+
+                voltageLabel.setAttribute('value', `V: ${V.toFixed(1)} V`);
+                resistanceLabel.setAttribute('value', `R: ${R.toFixed(1)} Ω`);
+                currentLabel.setAttribute('value', `I: ${I.toFixed(2)} A`);
+
+                const pathLength = getPathLength();
+                let totalDuration = 0;
+
+                if (I > 0) {
+                    totalDuration = pathLength / I;
+                } else {
+                    totalDuration = 999999; // Essentially stop the animation
+                }
+
+                particleEntities.forEach((particle, index) => {
+                    const startDelay = (index / NUM_PARTICLES) * totalDuration * 1000;
+                    
+                    // Remove existing animations to reset
+                    particle.removeAttribute('animation__move');
+
+                    const startPos = wirePositions[0].start;
+                    let animationString = `property: position; to: ${startPos.x} ${startPos.y} ${startPos.z}; dur: 0;`;
+                    
+                    wirePositions.forEach((wire, wireIndex) => {
+                        const segmentLength = Math.sqrt(Math.pow(wire.end.x - wire.start.x, 2) + Math.pow(wire.end.z - wire.start.z, 2));
+                        const segmentDuration = (segmentLength / pathLength) * totalDuration * 1000;
+                        animationString += `; to: ${wire.end.x} ${wire.end.y} ${wire.end.z}; dur: ${segmentDuration}; easing: linear`;
+                        
+                        if (wireIndex === wirePositions.length - 1) {
+                            animationString += `; loop: true`;
+                        }
+                    });
+
+                    particle.setAttribute('animation__move', {
+                        property: 'position',
+                        path: `${wirePositions[0].start.x} ${wirePositions[0].start.y} ${wirePositions[0].start.z}, ` +
+                              `${wirePositions[0].end.x} ${wirePositions[0].end.y} ${wirePositions[0].end.z}, ` +
+                              `${wirePositions[1].end.x} ${wirePositions[1].end.y} ${wirePositions[1].end.z}, ` +
+                              `${wirePositions[2].end.x} ${wirePositions[2].end.y} ${wirePositions[2].end.z}, ` +
+                              `${wirePositions[3].end.x} ${wirePositions[3].end.y} ${wirePositions[3].end.z}, ` +
+                              `${wirePositions[4].end.x} ${wirePositions[4].end.y} ${wirePositions[4].end.z}`,
+                        dur: totalDuration * 1000,
+                        loop: true,
+                        delay: startDelay,
+                        dir: 'normal',
+                        easing: 'linear'
+                    });
+                });
+            };
+
+            voltageSlider.addEventListener('input', updateCircuit);
+            resistanceSlider.addEventListener('input', updateCircuit);
+            
+            // Initial state
+            updateCircuit();
+        });
+    </script>
+</body>
+</html>
